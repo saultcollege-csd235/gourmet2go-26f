@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { cartStore } from "../../store/cartStore.ts";
 import { useAuth } from "../../context/AuthContext.tsx";
@@ -51,6 +50,7 @@ export const Checkout = () => {
     try {
       const menuId = items[0].menu_id;
 
+      // Ensure the user has not already placed an order for this menu
       const { data: existingOrders, error: existingOrdersError } =
         await supabase
           .from("Orders")
@@ -72,6 +72,7 @@ export const Checkout = () => {
         quantity: item.quantity,
       }));
 
+      // Create the order record in Supabase first
       const { error: rpcError } = await supabase.rpc("place_order", {
         p_menu_id: menuId,
         p_items: orderItemsPayload,
@@ -82,9 +83,33 @@ export const Checkout = () => {
         throw new Error(rpcError.message);
       }
 
-      toast.success("Order confirmed!", { id: toastId });
+      // Pass the current Supabase session token to authenticate with Flask
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData?.session?.access_token;
+
+      // Request a Stripe Checkout session URL from the Flask backend
+      const response = await fetch("/api/create-checkout-session", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+        },
+        body: JSON.stringify({
+          items,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data?.url) {
+        throw new Error(
+          data?.error || "Failed to create Stripe checkout session."
+        );
+      }
+
+      toast.success("Redirecting to payment...", { id: toastId });
       clearCart();
-      navigate("/successful-order");
+      window.location.href = data.url;
     } catch (err: unknown) {
       console.error(err);
 
@@ -310,4 +335,4 @@ export const Checkout = () => {
       </div>
     </div>
   );
-};
+}

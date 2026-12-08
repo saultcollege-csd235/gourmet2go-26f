@@ -5,7 +5,6 @@ from dotenv import load_dotenv
 import logging
 import requests
 import stripe
-import os
 
 load_dotenv()
 
@@ -15,7 +14,7 @@ logger = logging.getLogger(__name__)
 
 app = Flask(__name__)
 
-url: str = f"https://vnnlrooakzcseeiqskxw.supabase.co"
+url: str = "https://gixyxalmuqaxwlgcvsdg.supabase.co"
 key: str = os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
 stripe.api_key = os.getenv("STRIPE_SECRET_KEY")
 
@@ -43,7 +42,7 @@ supabase: Client = create_client(url, key)
 
 # Stripe testing
 @app.route("/api/test_stripe", methods=['GET'])
-def test_stripe(): #changed to be testing stripe to flask connection
+def test_stripe():
     try:
         account = stripe.Account.retrieve()
         return {
@@ -56,36 +55,71 @@ def test_stripe(): #changed to be testing stripe to flask connection
             "error": str(e)
         }, 500
 
-#CREATE CHECKOUT SESSION HERE
+
+# Create a Stripe Checkout session and return the hosted checkout URL
 @app.route("/api/create-checkout-session", methods=["POST"])
 def create_checkout_session():
+    try:
+        # Validate authenticated user session token from Authorization header
+        user = get_user_from_token()
+        if not user or not user.get("id"):
+            return jsonify({"error": "Unauthorized"}), 401
 
-    session = stripe.checkout.Session.create(
-        mode="payment",
-        line_items=[
-            {
-                "price_data": {
-                    "currency": "cad",
-                    "product_data": {
-                        "name": "Test Item"
+        data = request.get_json(silent=True) or {}
+        items = data.get("items") or []
+
+        line_items = []
+        for item in items:
+            price = item.get("price")
+            quantity = int(item.get("quantity", 1))
+            if price is not None and quantity > 0:
+                line_items.append({
+                    "price_data": {
+                        "currency": "cad",
+                        "product_data": {
+                            "name": item.get("name", "Order Item"),
+                        },
+                        "unit_amount": int(round(float(price) * 100)),
                     },
-                    "unit_amount": 1000
-                },
-                "quantity": 1
-            }
-        ],
-        success_url="http://localhost:5173/success",
-        cancel_url="http://localhost:5173/checkout"
-    )
+                    "quantity": quantity,
+                })
 
-    return jsonify({
-        "url": session.url
-    })
+        # Fallback to test item if no cart items were sent
+        if not line_items:
+            line_items = [
+                {
+                    "price_data": {
+                        "currency": "cad",
+                        "product_data": {
+                            "name": "Test Item",
+                        },
+                        "unit_amount": 1000,
+                    },
+                    "quantity": 1,
+                }
+            ]
+
+        session = stripe.checkout.Session.create(
+            mode="payment",
+            line_items=line_items,
+            success_url="http://localhost:5173/successful-order?session_id={CHECKOUT_SESSION_ID}",
+            cancel_url="http://localhost:5173/payment-cancelled",
+        )
+
+        return jsonify({
+            "url": session.url,
+        }), 200
+    except PermissionError as e:
+        return jsonify({"error": str(e)}), 401
+    except Exception as e:
+        logger.exception(f"Failed to create Stripe checkout session: {e}")
+        return jsonify({"error": str(e)}), 500
 
 
 @app.route('/api/hello', methods=['GET'])
 def hello_world():
     return 'Hello, world!', 200
+
 
 def get_user_from_token():
     auth_header = request.headers.get("Authorization")
@@ -96,7 +130,7 @@ def get_user_from_token():
     token = auth_header.split(" ")[1]
 
     response = requests.get(
-        f"https://vnnlrooakzcseeiqskxw.supabase.co/auth/v1/user",
+        f"{url}/auth/v1/user",
         headers={
             "Authorization": f"Bearer {token}",
             "apikey": key
@@ -107,6 +141,7 @@ def get_user_from_token():
         raise PermissionError("Invalid session token")
 
     return response.json()
+
 
 def is_admin(user_id: str) -> bool:
     try:
@@ -129,6 +164,7 @@ def is_admin(user_id: str) -> bool:
         logger.exception(f"Failed to determine admin status for user '{user_id}'. Reason: {e}")
         return False
     return False
+
 
 def delete_user_data(target_user_id: str):
     pending_orders = supabase.table('Orders').select('order_id').eq('user_id', target_user_id).eq('status', 'PENDING').execute()
@@ -156,7 +192,6 @@ def delete_user_data(target_user_id: str):
         )
 
     # Deletes everything related to the user. Because of foreign key constraints, we have to delete from OrderItems first, then Orders, then profiles, and finally the user account itself
-
     if orders_response.data:
         order_ids = [o['order_id'] for o in orders_response.data if 'order_id' in o]
 
@@ -205,6 +240,7 @@ def delete_user_data(target_user_id: str):
             f"Failed to delete the Supabase auth user '{target_user_id}'. This is a critical cleanup step that failed. "
             f"Please check the Supabase service role key and the Supabase admin logs for more details."
         )
+
 
 # API endpoint to ban or unban a user
 @app.route('/api/admin/toggle-ban', methods=['POST'])
@@ -285,6 +321,7 @@ def toggle_ban():
                      "Check server logs for more details."
         }), 500
 
+
 # API endpoint to delete users
 @app.route('/api/admin/delete-user', methods=['DELETE'])
 def admin_delete_user():
@@ -322,6 +359,7 @@ def admin_delete_user():
                      "or insufficient permissions for the Supabase service role key. See server logs for details."
         }), 500
 
+
 # API endpoint for users to delete themselves
 @app.route('/api/user/delete-account', methods=['DELETE'])
 def delete_self():
@@ -342,10 +380,9 @@ def delete_self():
                      "If this persists, contact support with your account id. See server logs for details."
         }), 500
 
+
 # If this file is ran directly it will start the Flask dev server on port 5000 with debug mode on
 if __name__ == '__main__':
     # Debug mode is set to false for production safety
     # Locally you can set it to true to get detailed error messages in the console
     app.run(port=5000, debug=True)
-
-
