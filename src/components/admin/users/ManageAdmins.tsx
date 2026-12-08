@@ -147,14 +147,15 @@ export const ManageAdmins = () => {
   if (isLoading) return <Loader fullScreen/>;
   if (error) return <p className="text-center mt-4">Error: {error.message}</p>;
 
-  const filteredAdmins = admins?.filter((admin) => {
-    const searchValue = search.toLowerCase();
-    return (
-      admin.first_name.toLowerCase().includes(searchValue) ||
-      admin.last_name.toLowerCase().includes(searchValue) ||
-      admin.email.toLowerCase().includes(searchValue)
-    );
-  });
+ // Safely handle nullable profile fields during admin search filtering
+const filteredAdmins = admins?.filter((admin) => {
+  const searchValue = search.toLowerCase();
+  return (
+    (admin.first_name ?? "").toLowerCase().includes(searchValue) ||
+    (admin.last_name ?? "").toLowerCase().includes(searchValue) ||
+    (admin.email ?? "").toLowerCase().includes(searchValue)
+  );
+});
 
   return (
     <div className="mt-10 max-w-3xl mx-auto space-y-4 relative">
