@@ -11,7 +11,7 @@ import { useTranslation } from "react-i18next";
 const signInSchema = z.object({
   email: z
     .email("auth.validation.invalidEmail")
-    .refine((email) => /^[0-9]{8}@saultcollege\.ca$/i.test(email), {
+    .refine((email) => email.toLowerCase().endsWith("@saultcollege.ca"), {
       message: "auth.validation.saultEmail",
     }),
   password: z.string().min(1, "auth.validation.passwordRequired"),

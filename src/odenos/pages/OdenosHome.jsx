@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -22,40 +23,40 @@ import openmic from "../assets/openmic.png";
 import "../styles/Odenos.scss";
 
 const heroWords = [
-  "Great Food",
-  "Good Vibes",
-  "Live Music",
-  "Great Memories",
+  "odenos.greatFood",
+  "odenos.goodVibes",
+  "odenos.liveMusic",
+  "odenos.greatMemories",
   "Odeno's",
 ];
 
 const features = [
   {
     icon: FaUtensils,
-    title: "Great Food",
+    title: "odenos.greatFood",
     description:
-      "Enjoy delicious food, carefully prepared and served in a welcoming atmosphere.",
+      "odenos.foodDescription",
   },
   {
     icon: FaMusic,
-    title: "Live Entertainment",
+    title: "odenos.entertainment",
     description:
-      "Experience music, special events, and unforgettable evenings with friends.",
+      "odenos.entertainmentDescription",
   },
   {
     icon: FaHeart,
-    title: "Good Vibes",
+    title: "odenos.goodVibes",
     description:
-      "A comfortable place to relax, connect, and create lasting memories.",
+      "odenos.vibesDescription",
   },
 ];
 
 const navigation = [
-  { label: "Home", href: "#home" },
-  { label: "Experience", href: "#experience" },
-  { label: "About Us", href: "#about" },
-  { label: "Events", href: "#events" },
-  { label: "Contact", href: "#contact" },
+  { label: "odenos.home", href: "#home" },
+  { label: "odenos.experience", href: "#experience" },
+  { label: "odenos.about", href: "#about" },
+  { label: "odenos.events", href: "#events" },
+  { label: "odenos.contact", href: "#contact" },
 ];
 
 function Reveal({ children, className = "", delay = 0 }) {
@@ -87,6 +88,15 @@ function SectionHeading({ eyebrow, title }) {
 }
 
 export default function OdenosHome() {
+  const { t, i18n } = useTranslation();
+  const isFrench = i18n.language?.startsWith("fr");
+
+  const changeLanguage = () => {
+    const language = isFrench ? "en" : "fr";
+    i18n.changeLanguage(language);
+    localStorage.setItem("appLanguage", language);
+  };
+
   const [darkMode, setDarkMode] = useState(() => {
     try {
       return localStorage.getItem("odenos-theme") === "dark";
@@ -185,7 +195,7 @@ export default function OdenosHome() {
   };
 
   return (
-    <div className={`odenos-site${darkMode ? " odenos-dark-mode" : ""}`}>
+    <div lang={isFrench ? "fr" : "en"} className={`odenos-site${darkMode ? " odenos-dark-mode" : ""}`}>
       <header
         className={`odenos-navbar ${
           scrolled ? "odenos-navbar-scrolled" : ""
@@ -194,14 +204,14 @@ export default function OdenosHome() {
         <a
           href="#home"
           className="odenos-brand"
-          aria-label="Odeno's Home"
+          aria-label={t("odenos.homeLabel")}
           onClick={closeMenu}
         >
           <img src={logo} alt="Odeno's" />
         </a>
 
         <div className="odenos-navbar-right">
-          <Link to="/" className="odenos-nav-return" aria-label="Back to Gourmet2Go">
+          <Link to="/" className="odenos-nav-return" aria-label={t("odenos.backToG2G")}>
             <span aria-hidden="true">←</span> Gourmet2Go
           </Link>
 
@@ -210,13 +220,22 @@ export default function OdenosHome() {
             className="odenos-nav-order"
             onClick={showOrderPopup}
           >
-            Order Online
+            {t("odenos.orderOnline")}
           </button>
 
           <button
             type="button"
             className="odenos-theme-toggle"
-            aria-label="Dark mode"
+            aria-label={isFrench ? "Switch to English" : "Passer au français"}
+            onClick={changeLanguage}
+          >
+            {isFrench ? "EN" : "FR"}
+          </button>
+
+          <button
+            type="button"
+            className="odenos-theme-toggle"
+            aria-label={t("odenos.darkMode")}
             aria-pressed={darkMode}
             onClick={() => setDarkMode((current) => !current)}
           >
@@ -227,7 +246,7 @@ export default function OdenosHome() {
             ref={menuButtonRef}
             type="button"
             className="odenos-menu-button"
-            aria-label="Open navigation menu"
+            aria-label={t("odenos.openMenu")}
             aria-expanded={menuOpen}
             aria-controls="odenos-navigation"
             onClick={() => setMenuOpen(true)}
@@ -252,7 +271,7 @@ export default function OdenosHome() {
             <motion.nav
               id="odenos-navigation"
               className="odenos-drawer"
-              aria-label="Main navigation"
+              aria-label={t("odenos.mainNavigation")}
               initial={{ x: "100%" }}
               animate={{ x: 0 }}
               exit={{ x: "100%" }}
@@ -266,7 +285,7 @@ export default function OdenosHome() {
                 ref={closeButtonRef}
                 type="button"
                 className="odenos-close"
-                aria-label="Close navigation menu"
+                aria-label={t("odenos.closeMenu")}
                 onClick={() => {
                   closeMenu();
                   menuButtonRef.current?.focus();
@@ -276,7 +295,7 @@ export default function OdenosHome() {
               </button>
 
               <p className="odenos-drawer-eyebrow">
-                Discover Odeno's
+                {t("odenos.discover")}
               </p>
 
               {navigation.map((item, index) => (
@@ -291,7 +310,7 @@ export default function OdenosHome() {
                     delay: 0.08 * index,
                   }}
                 >
-                  {item.label}
+                  {t(item.label)}
                 </motion.a>
               ))}
 
@@ -300,11 +319,11 @@ export default function OdenosHome() {
                 className="odenos-drawer-order"
                 onClick={showOrderPopup}
               >
-                Order Now <FaArrowRight />
+                {t("odenos.orderNow")}  <FaArrowRight />
               </button>
 
               <span className="odenos-drawer-bottom">
-                Food • Music • Memories
+                {t("odenos.tagline")}
               </span>
             </motion.nav>
           </>
@@ -323,7 +342,7 @@ export default function OdenosHome() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8 }}
             >
-              WELCOME TO ODENO'S
+              {t("odenos.welcome")}
             </motion.p>
 
             <motion.h1
@@ -332,7 +351,7 @@ export default function OdenosHome() {
               transition={{ duration: 0.9, delay: 0.2 }}
             >
               <span className="odenos-hero-prefix">
-                Experience
+                {t("odenos.experience")}
               </span>
 
               <span className="odenos-changing-word">
@@ -356,7 +375,7 @@ export default function OdenosHome() {
                     }}
                     transition={{ duration: 0.55 }}
                   >
-                    {heroWords[wordIndex]}
+                    {wordIndex === 4 ? "Odeno's" : t(heroWords[wordIndex])}
                   </motion.span>
                 </AnimatePresence>
               </span>
@@ -375,8 +394,7 @@ export default function OdenosHome() {
               animate={{ opacity: 1 }}
               transition={{ duration: 1, delay: 0.6 }}
             >
-              A place where flavour, atmosphere, and
-              unforgettable moments come together.
+              {t("odenos.heroDescription")}
             </motion.p>
 
             <motion.button
@@ -389,16 +407,16 @@ export default function OdenosHome() {
               whileHover={{ y: -4 }}
               whileTap={{ scale: 0.97 }}
             >
-              Order Now <FaArrowRight />
+              {t("odenos.orderNow")}  <FaArrowRight />
             </motion.button>
           </div>
 
           <a
             className="odenos-scroll-indicator"
             href="#experience"
-            aria-label="Scroll to experience section"
+            aria-label={t("odenos.scrollLabel")}
           >
-            <span>SCROLL TO EXPLORE</span>
+            <span>{t("odenos.scroll")} </span>
             <span className="odenos-scroll-line" />
           </a>
         </section>
@@ -408,8 +426,8 @@ export default function OdenosHome() {
           className="odenos-features"
         >
           <SectionHeading
-            eyebrow="THE ODENO'S EXPERIENCE"
-            title="More Than Just Dining"
+            eyebrow={t("odenos.experienceHeading")}
+            title={t("odenos.experienceTitle")}
           />
 
           <div className="odenos-feature-grid">
@@ -426,11 +444,11 @@ export default function OdenosHome() {
                     <Icon />
                   </div>
 
-                  <h3>{feature.title}</h3>
+                  <h3>{t(feature.title)}</h3>
 
                   <div className="odenos-feature-line" />
 
-                  <p>{feature.description}</p>
+                  <p>{t(feature.description)}</p>
                 </Reveal>
               );
             })}
@@ -441,75 +459,67 @@ export default function OdenosHome() {
           <Reveal className="odenos-about-image">
             <img
               src={interior}
-              alt="Inside Odeno's restaurant"
+              alt={t("odenos.interiorAlt")}
               loading="lazy"
             />
           </Reveal>
 
           <Reveal className="odenos-about-content">
             <p className="odenos-eyebrow">
-              A LITTLE ABOUT US
+              {t("odenos.aboutHeading")}
             </p>
 
             <h2>
-              A Place to Gather.
+              {t("odenos.aboutTitle1")}
               <br />
-              A Place to Remember.
+              {t("odenos.aboutTitle2")}
             </h2>
 
             <div className="odenos-short-line" />
 
             <p>
-              At Odeno's, we believe dining is about more
-              than just food. It's about the people you
-              share it with, the conversations you enjoy,
-              and the memories you create.
+              {t("odenos.aboutDescription1")}
             </p>
 
             <p>
-              From relaxed evenings to lively gatherings,
-              we aim to make every visit feel special.
+              {t("odenos.aboutDescription2")}
             </p>
 
             <a
               href="#events"
               className="odenos-dark-button"
             >
-              Explore Our Events <FaArrowRight />
+              {t("odenos.exploreEvents")}  <FaArrowRight />
             </a>
           </Reveal>
         </section>
 
         <section id="events" className="odenos-events">
           <SectionHeading
-            eyebrow="MUSIC & ENTERTAINMENT"
-            title="Make Every Night Special"
+            eyebrow={t("odenos.eventsHeading")}
+            title={t("odenos.eventsTitle")}
           />
 
           <div className="odenos-event-content">
             <Reveal className="odenos-event-image">
               <img
                 src={openmic}
-                alt="Live entertainment at Odeno's"
+                alt={t("odenos.entertainmentAlt")}
                 loading="lazy"
               />
             </Reveal>
 
             <Reveal className="odenos-event-text">
               <p className="odenos-eyebrow">
-                GOOD TIMES AWAIT
+                {t("odenos.goodTimes")}
               </p>
 
-              <h3>Food, Music & Great Company</h3>
+              <h3>{t("odenos.eventSubtitle")} </h3>
 
               <div className="odenos-short-line" />
 
               <p>
-                Enjoy an atmosphere where great food
-                meets entertainment. Whether you're
-                spending time with friends or looking
-                for a memorable evening, Odeno's
-                brings people together.
+                {t("odenos.eventDescription")}
               </p>
 
               <button
@@ -517,7 +527,7 @@ export default function OdenosHome() {
                 className="odenos-primary-button"
                 onClick={showOrderPopup}
               >
-                Order Your Favourites <FaArrowRight />
+                {t("odenos.orderFavourites")}  <FaArrowRight />
               </button>
             </Reveal>
           </div>
@@ -526,16 +536,15 @@ export default function OdenosHome() {
         <section id="contact" className="odenos-contact">
           <Reveal>
             <p className="odenos-eyebrow">
-              WE LOOK FORWARD TO SEEING YOU
+              {t("odenos.contactHeading")}
             </p>
 
-            <h2>Come Experience Odeno's</h2>
+            <h2>{t("odenos.contactTitle")} </h2>
 
             <div className="odenos-short-line" />
 
             <p>
-              Delicious food, welcoming people, and
-              moments worth remembering.
+              {t("odenos.contactDescription")}
             </p>
 
             <button
@@ -543,27 +552,27 @@ export default function OdenosHome() {
               className="odenos-dark-button"
               onClick={showOrderPopup}
             >
-              Order Now <FaArrowRight />
+              {t("odenos.orderNow")}  <FaArrowRight />
             </button>
           </Reveal>
         </section>
       </main>
 
       <footer className="odenos-footer">
-        <img src={logo} alt="Odeno's logo" />
+        <img src={logo} alt={t("odenos.logoAlt")}  />
 
-        <p>Good Food. Good Vibes. Great Memories.</p>
+        <p>{t("odenos.footerText")} </p>
 
         <div className="odenos-footer-links">
-          <a href="#home">Home</a>
-          <a href="#about">About</a>
-          <a href="#events">Events</a>
-          <a href="#contact">Contact</a>
+          <a href="#home">{t("odenos.home")} </a>
+          <a href="#about">{t("odenos.aboutShort")} </a>
+          <a href="#events">{t("odenos.events")} </a>
+          <a href="#contact">{t("odenos.contact")} </a>
         </div>
 
         <p className="odenos-copyright">
           © {new Date().getFullYear()} Odeno's.
-          All rights reserved.
+          {t("odenos.rights")}
         </p>
       </footer>
 
@@ -603,7 +612,7 @@ export default function OdenosHome() {
             <button
               type="button"
               className="odenos-popup-close"
-              aria-label="Close order confirmation"
+              aria-label={t("odenos.closePopup")}
               onClick={() => setOrderPopup(false)}
             >
               <FaTimes />
@@ -616,11 +625,11 @@ export default function OdenosHome() {
 
               <div>
                 <p className="odenos-popup-label">
-                  ODENO'S ONLINE ORDERING
+                  {t("odenos.popupLabel")}
                 </p>
 
                 <h3 id="odenos-popup-title">
-                  Ready to Order?
+                  {t("odenos.popupTitle")}
                 </h3>
               </div>
             </div>
@@ -629,8 +638,7 @@ export default function OdenosHome() {
               id="odenos-popup-description"
               className="odenos-popup-description"
             >
-              You're about to visit our online ordering
-              page. Would you like to continue?
+              {t("odenos.popupDescription")}
             </p>
 
             <div className="odenos-popup-actions">
@@ -639,7 +647,7 @@ export default function OdenosHome() {
                 className="odenos-popup-cancel"
                 onClick={() => setOrderPopup(false)}
               >
-                Cancel
+                {t("odenos.cancel")}
               </button>
 
               <Link
@@ -647,7 +655,7 @@ export default function OdenosHome() {
                 className="odenos-popup-confirm"
                 onClick={() => setOrderPopup(false)}
               >
-                Continue <FaArrowRight />
+                {t("odenos.continue")}  <FaArrowRight />
               </Link>
             </div>
           </motion.div>
