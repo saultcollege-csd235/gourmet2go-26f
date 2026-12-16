@@ -15,7 +15,9 @@ import {
   FaFacebookF,
 } from "react-icons/fa";
 import { BiGridVertical } from "react-icons/bi";
-
+import { useAuth } from "../../context/AuthContext";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "../../../supabase-client";
 import logo from "../assets/logo.png";
 import interior from "../assets/interior.png";
 import openmic from "../assets/openmic.png";
@@ -89,6 +91,27 @@ function SectionHeading({ eyebrow, title }) {
 
 export default function OdenosHome() {
   const { t, i18n } = useTranslation();
+  const { user } = useAuth();
+
+const { data: profile } = useQuery({
+  queryKey: ["odenosProfile", user?.id],
+  enabled: !!user?.id,
+  queryFn: async () => {
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("first_name, last_name")
+      .eq("id", user.id)
+      .single();
+
+    if (error) throw error;
+    return data;
+  },
+});
+
+const displayName =
+  profile?.first_name ||
+  user?.user_metadata?.first_name ||
+  user?.email?.split("@")[0];
   const isFrench = i18n.language?.startsWith("fr");
 
   const changeLanguage = () => {
@@ -211,6 +234,15 @@ export default function OdenosHome() {
         </a>
 
         <div className="odenos-navbar-right">
+        {user ? (
+  <span className="odenos-account-name">
+    {t("nav.hi", { name: displayName })}
+  </span>
+) : (
+  <Link to="/sign-in" className="odenos-nav-return">
+    {t("nav.signIn")}
+  </Link>
+)}
           <Link to="/" className="odenos-nav-return" aria-label={t("odenos.backToG2G")}>
             <span aria-hidden="true">←</span> Gourmet2Go
           </Link>
