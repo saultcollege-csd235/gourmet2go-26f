@@ -2031,5 +2031,10 @@ html:has(.odenos-site.odenos-dark-mode)::-webkit-scrollbar-thumb:hover {
     .odenos-hero-prefix {
       color: #ffffff;
     }
+  }.odenos-account-name {
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
   }
 }
